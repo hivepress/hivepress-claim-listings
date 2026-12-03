@@ -298,7 +298,7 @@ final class Listing_Claim extends Component {
 				// Get claim.
 				$claim = Models\Listing_Claim::query()->get_by_id( $item->get_meta( 'hp_listing_claim' ) );
 
-				if ( $claim ) {
+				if ( $claim && $claim->get_user__id() === $order->get_user_id() ) {
 					if ( in_array( $new_status, [ 'processing', 'completed' ], true ) ) {
 						if ( $claim->get_status() === 'draft' ) {
 
@@ -347,7 +347,7 @@ final class Listing_Claim extends Component {
 		// Get order.
 		$order = wc_get_order( get_query_var( 'order-received' ) );
 
-		if ( empty( $order ) || ! in_array( $order->get_status(), [ 'processing', 'completed' ], true ) || ! in_array( $product_id, hivepress()->woocommerce->get_order_product_ids( $order ), true ) ) {
+		if ( empty( $order ) || $order->get_user_id() !== get_current_user_id() || ! in_array( $order->get_status(), [ 'processing', 'completed' ], true ) || ! in_array( $product_id, hivepress()->woocommerce->get_order_product_ids( $order ), true ) ) {
 			return;
 		}
 
@@ -357,7 +357,7 @@ final class Listing_Claim extends Component {
 				// Get claim.
 				$claim = Models\Listing_Claim::query()->get_by_id( $item->get_meta( 'hp_listing_claim' ) );
 
-				if ( $claim && in_array( $claim->get_status(), [ 'pending', 'publish' ], true ) ) {
+				if ( $claim && $claim->get_user__id() === get_current_user_id() && in_array( $claim->get_status(), [ 'pending', 'publish' ], true ) ) {
 
 					// Redirect page.
 					wp_safe_redirect( hivepress()->router->get_url( 'listing_claim_submit_complete_page', [ 'listing_claim_id' => $claim->get_id() ] ) );
@@ -493,10 +493,12 @@ final class Listing_Claim extends Component {
 					'listing_actions_primary' => [
 						'blocks' => [
 							'listing_claim_submit_modal' => [
-								'type'   => 'modal',
-								'title'  => hivepress()->translator->get_string( 'claim_listing' ),
+								'type'        => 'modal',
+								'title'       => hivepress()->translator->get_string( 'claim_listing' ),
+								'_capability' => 'read',
+								'_order'      => 5,
 
-								'blocks' => [
+								'blocks'      => [
 									'listing_claim_submit_form' => [
 										'type'   => 'listing_claim_submit_form',
 										'_order' => 10,
